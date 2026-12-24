@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mosaico</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%231d2430' d='M1 1h9v4H5v4H1z'/><path fill='%232445a8' d='M11 1h4v9h-4z'/><path fill='%233f7d4b' d='M1 10h5V6h4v9H1z'/><path fill='%23d9a531' d='M11 11h4v4h-4z'/></svg>">
+<style>
+:root{--carta:#f3f4f1;--foglio:#fff;--ink:#1d2430;--soft:#5b6472;--riga:#d3d7d9;--biro:#2445a8;--ok:#2c6a3a;--okbg:#d5ead6;--no:#a32018;--nobg:#fbdcd8;--sel:#fff0bf}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--carta);color:var(--ink);font:15px/1.35 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--foglio);border:1px solid var(--ink);border-radius:4px;padding:6px 12px;font-weight:600}
+button:hover{background:#e9ecee}
+button.pieno{background:var(--ink);color:#fff}button.pieno:hover{background:#343e4e}
+:focus-visible{outline:3px solid #7f9be8;outline-offset:1px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 20px;border-bottom:2px solid var(--ink);background:var(--foglio)}
+h1{font-size:22px;margin:0 6px 0 0;letter-spacing:-.01em}
+#titolo{border:1px solid var(--riga);border-radius:4px;padding:6px 10px;width:210px}
+#elenco{border:1px solid var(--riga);border-radius:4px;padding:6px;max-width:200px;background:#fff}
+.spazio{flex:1}
+#stato{font-size:14px;color:var(--soft);display:flex;align-items:center;gap:6px}
+#stato i{width:9px;height:9px;border-radius:50%;background:#c58a10}#stato.on i{background:#36914a}
+main{display:grid;grid-template-columns:270px minmax(480px,540px) minmax(330px,1fr);gap:26px;padding:18px 20px 60px;max-width:1500px;margin:auto;align-items:start}
+h2{font-size:17px;margin:0 0 2px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+h2 span{font-size:14px;font-weight:500;color:var(--soft);white-space:nowrap}
+.nota{font-size:13px;color:var(--soft);margin:0 0 10px}
+.b{display:grid;grid-template-columns:28px 1fr 26px 30px;align-items:center;border-bottom:1px solid var(--riga);background:var(--foglio)}
+.b .n,.a .n{font-size:12px;color:var(--soft);text-align:center}
+.b input{border:0;background:none;padding:6px 4px;width:100%;min-width:0;text-transform:uppercase;color:var(--biro);font-weight:600}
+.b .l{font-size:13px;color:var(--soft);text-align:center}
+.b.fatta{background:var(--okbg)}.b.fatta input{color:var(--ok);text-decoration:line-through}
+.b.troppa{background:var(--nobg)}.b.troppa input,.b.troppa .l{color:var(--no)}
+.sp{width:24px;height:24px;padding:0;border:1.5px solid #9aa2ab;border-radius:4px;background:#fff;line-height:1;font-size:15px;color:#fff;display:grid;place-items:center}
+.sp[aria-pressed=true]{background:var(--ok);border-color:var(--ok)}
+.sp:disabled{opacity:.3;cursor:default}
+.a{display:grid;grid-template-columns:22px 128px minmax(0,1fr) 28px;align-items:center;gap:6px}
+.par{height:38px;border-bottom:1px solid var(--riga);background:var(--foglio);display:flex;flex-direction:column;justify-content:center;padding:0 6px}
+.par input{border:0;background:none;padding:0;width:100%;color:var(--biro);font-weight:600;line-height:20px;height:20px}
+.par small{font-size:12px;line-height:14px;color:var(--no);font-weight:600}
+.par small:empty{display:none}
+.a.male .par{background:var(--nobg)}.a.male .par input{color:var(--no)}
+.casella{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));cursor:text}
+.c{height:39px;border:1px solid var(--ink);margin:-1px 0 0 -1px;background:var(--foglio);display:grid;place-items:center;font-size:20px;font-weight:600;color:var(--biro)}
+.a.fatta .c{background:var(--okbg);color:var(--ok)}
+#tessere{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#altra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 24px;font-size:14px}
+#altra input{width:76px;padding:6px 8px;border:1px solid #9aa2ab;border-radius:4px;background:#fff;font-size:16px}
+.t{border:1px solid var(--riga);border-radius:4px;background:#fff;text-align:center;overflow:hidden}
+.t b{display:block;font-size:12px;font-weight:600;color:var(--soft);background:#e8ebec;padding:2px 0}
+.t input{width:100%;border:0;text-align:center;font-size:18px;font-weight:700;padding:5px 0;background:none;-moz-appearance:textfield}
+.t input::-webkit-inner-spin-button{display:none}
+.t div{display:flex;border-top:1px solid var(--riga)}
+.t button{flex:1;border:0;border-radius:0;padding:4px 0;min-width:0;line-height:1.1;font-size:16px}
+.g{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--riga)}
+.g>div:first-child b{display:block;font-size:16px}.g small{font-size:13px;color:var(--soft)}
+.parole{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.p{padding:5px 10px;border:1px solid var(--biro);color:var(--biro);letter-spacing:.03em}
+.p:hover{background:#e8edfb}
+.p.fatta{background:var(--okbg);border-color:var(--ok);color:var(--ok);text-decoration:line-through}
+.p.troppa{background:var(--nobg);border-color:var(--no);color:var(--no)}
+.vuota{border:1px dashed #a9b0b7;border-radius:4px;padding:5px 10px;color:#6d7580;letter-spacing:.12em}
+dialog{border:2px solid var(--ink);border-radius:6px;padding:22px;max-width:540px;width:calc(100% - 32px);color:var(--ink)}
+dialog::backdrop{background:#1d243080}
+dialog h2{font-size:19px;margin-bottom:8px}dialog p{margin:0 0 12px}
+dialog input{width:100%;padding:8px 10px;border:1px solid var(--soft);border-radius:4px;margin:4px 0 12px}
+.azioni{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#errore{color:var(--no);font-weight:600}
+@media(max-width:1120px){main{grid-template-columns:270px minmax(0,1fr)}#colN{grid-column:2}#colB{grid-row:1/3}}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);padding:14px 12px 60px}#colN{grid-column:1}#colB{grid-row:auto}#colA{order:-2}#colN{order:-1}header{padding:10px 12px}.a{grid-template-columns:18px 112px minmax(0,1fr) 26px;gap:4px}.par{padding:0 3px}.par input{font-size:16px}.c{font-size:16px}.b input,#titolo,#elenco,dialog input{font-size:16px}#titolo{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mosaico</h1>
+  <input id="titolo" aria-label="Nome del mosaico" placeholder="Numero o data della rivista">
+  <select id="elenco" aria-label="Mosaici salvati"></select>
+  <button id="nuovo">Nuovo</button>
+  <button id="elimina">Elimina</button>
+  <div class="spazio"></div>
+  <div id="stato" role="status" hidden><i></i><span></span></div>
+  <button id="condividi" class="pieno">Condividi</button>
+</header>
+<main>
+  <section id="colB">
+    <h2>Definizioni B <span id="contaB"></span></h2>
+    <p class="nota">Nell'ordine della rivista, una riga per ogni tessera contata. Lascia vuote quelle che non sai.</p>
+    <div id="listaB"></div>
+  </section>
+  <section id="colA">
+    <h2>Definizioni A <span id="contaA"></span></h2>
+    <p class="nota">Scrivi la parola a sinistra: le lettere vanno da sole nella griglia. Spazio per una lettera che non sai.</p>
+    <div id="listaA"></div>
+  </section>
+  <section id="colN">
+    <h2>Tessere nello schema <span id="contaN"></span></h2>
+    <p class="nota">Quante ce ne sono per ogni numero di lettere. Se il conto è giusto le caselle sono 108.</p>
+    <div id="tessere"></div>
+    <form id="altra"><label for="lung">Tessera più lunga:</label><input id="lung" type="number" min="2" max="108" inputmode="numeric" placeholder="es. 18" required><span>lettere</span><button>Aggiungi</button></form>
+    <h2>Definizioni B per lunghezza</h2>
+    <p class="nota">Clicca una parola quando l'hai inserita nello schema.</p>
+    <div id="gruppi"></div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <div id="dlgFile"><h2>Prima serve il sito online</h2>
+    <p>Questa pagina è aperta dal tuo computer, quindi un link non funzionerebbe da un altro. Pubblicala su GitHub Pages e attiva la diretta da lì.</p></div>
+  <div id="dlgSetup"><h2>Attiva la diretta</h2>
+    <p>Incolla l'indirizzo del tuo database Firebase. I passaggi sono nel file README.</p>
+    <label>Indirizzo del database<input id="dbUrl" placeholder="https://….europe-west1.firebasedatabase.app" autocomplete="off"></label>
+    <p id="errore" role="alert"></p></div>
+  <div id="dlgLink"><h2>Diretta attiva</h2>
+    <p>Chi apre questo link vede tutto mentre scrivi, e può scrivere anche lui. Il link resta sempre lo stesso, anche per i prossimi mosaici.</p>
+    <label>Link da mandare<input id="link" readonly></label></div>
+  <div class="azioni">
+    <button id="dlgStop">Torna solo su questo computer</button>
+    <button id="dlgChiudi">Chiudi</button>
+    <button id="dlgAttiva" class="pieno">Attiva</button>
+    <button id="dlgCopia" class="pieno">Copia link</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+const RIGHE_A=12, COL_A=9, MIN_L=2, MAX_L=15, RIGHE_B=24;
+const $=id=>document.getElementById(id);
+const mem={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const solo=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+const lettere=s=>solo(s).replace(/[^A-Z0-9]/g,'');
+const caso=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x&31]).join('');
+
+/* ---------- Dati ----------
+   dati = {corrente, giochi:{id:{nome, creato, b0.., tb0.., a0.., ta0.., n1..}}}
+   attesa = modifiche non ancora arrivate al database {percorso: valore} */
+let stanza=null, dati, attesa={};
+const chiave=()=>'mosaico:'+(stanza?stanza.codice:'locale');
+function carica(){const s=mem.get(chiave())||{};dati=s.dati||{giochi:{}};dati.giochi||={};attesa=s.attesa||{}}
+let tSalva;function salva(){clearTimeout(tSalva);tSalva=setTimeout(salvaOra,150)}
+function salvaOra(){clearTimeout(tSalva);mem.set(chiave(),{dati,attesa})}
+addEventListener('pagehide',salvaOra);
+function metti(radice,percorso,v){
+  const p=percorso.split('/').filter(Boolean);let o=radice;const ult=p.pop();
+  for(const k of p){if(typeof o[k]!=='object'||!o[k])o[k]={};o=o[k]}
+  if(v===null||v===undefined||v==='')delete o[ult];else o[ult]=v;
+}
+function scrivi(percorso,v){
+  if(v===''||v===undefined||v===false)v=null;
+  metti(dati,percorso,v);
+  if(stanza){for(const k in attesa)if(k.startsWith(percorso+'/'))delete attesa[k];attesa[percorso]=v;spedisciTra()}
+  salva();
+}
+const g=()=>dati.giochi[dati.corrente]||{};
+const cambia=(k,v)=>{assicura();scrivi('giochi/'+dati.corrente+'/'+k,v)};
+function assicura(){if(!dati.corrente||!dati.giochi[dati.corrente])nuovoGioco()}
+function nuovoGioco(){const id='g'+Date.now().toString(36)+caso(3);scrivi('giochi/'+id+'/creato',Date.now());scrivi('corrente',id)}
+
+/* ---------- Diretta (Firebase Realtime Database, via REST) ---------- */
+let flusso,tSped,inVolo=false,errori=0;
+const urlDb=()=>`https://${stanza.db}/stanze/${stanza.codice}.json`;
+function pulisciDb(s){try{s=s.trim();const h=new URL(/^https?:/.test(s)?s:'https://'+s).host;
+  return /^[a-z0-9.-]+\.(firebasedatabase\.app|firebaseio\.com)$/.test(h)?h:null}catch{return null}}
+function stato(t,ok){$('stato').hidden=!stanza;$('stato').className=ok?'on':'';$('stato').lastElementChild.textContent=t}
+function spedisciTra(ms=300){clearTimeout(tSped);tSped=setTimeout(spedisci,ms)}
+async function spedisci(){
+  if(!stanza||inVolo||!Object.keys(attesa).length)return;
+  inVolo=true;const invio={...attesa},st=stanza;
+  try{
+    const r=await fetch(urlDb(),{method:'PATCH',body:JSON.stringify(invio)});
+    if(!r.ok)throw r.status;
+    if(st===stanza){for(const k in invio)if(k in attesa&&attesa[k]===invio[k])delete attesa[k];salva();errori=0;stato('In diretta',true)}
+  }catch(e){if(st===stanza){errori++;stato(e===401||e===403?'Accesso negato: controlla le regole Firebase':'Non collegato, riprovo…',false)}}
+  inVolo=false;
+  if(stanza&&Object.keys(attesa).length)spedisciTra(errori?Math.min(30000,2000*errori):300);
+}
+function ricevi(tipo,ev){
+  const m=JSON.parse(ev.data);if(!m)return;
+  if(tipo==='put'&&m.path==='/')dati=m.data||{};
+  else if(tipo==='put')metti(dati,m.path,m.data);
+  else for(const k in m.data)metti(dati,m.path+'/'+k,m.data[k]);
+  dati.giochi||={};
+  for(const k in attesa)metti(dati,k,attesa[k]);
+  salva();disegna();stato('In diretta',true);
+}
+let tFl;
+function collega(){
+  scollega();if(!stanza)return stato('');
+  stato('Mi collego…',false);
+  const f=flusso=new EventSource(urlDb());
+  f.addEventListener('put',e=>{if(f===flusso)ricevi('put',e)});
+  f.addEventListener('patch',e=>{if(f===flusso)ricevi('patch',e)});
+  f.onerror=()=>{if(f!==flusso)return;stato('Non collegato, riprovo…',false);
+    if(f.readyState===2){clearTimeout(tFl);tFl=setTimeout(collega,5000)}};
+  spedisciTra();
+}
+function scollega(){clearTimeout(tFl);if(flusso){flusso.close();flusso=null}}
+addEventListener('online',()=>stanza&&collega());
+const linkStanza=()=>location.href.split('#')[0]+`#s=${stanza.codice}&db=${stanza.db}`;
+function leggiLink(){const h=new URLSearchParams(location.hash.slice(1)),c=h.get('s'),d=pulisciDb(h.get('db')||'');
+  return c&&/^[a-z0-9]{16,40}$/.test(c)&&d?{codice:c,db:d}:null}
+
+/* ---------- Schermata ---------- */
+const righeB=[],righeA=[],celleN={};let nB=0;let ultima={k:'',t:0};
+function mettiValore(inp,v,k){ // non disturba chi sta scrivendo
+  if(inp.value===v)return;
+  if(document.activeElement===inp&&ultima.k===k&&Date.now()-ultima.t<2500)return;
+  inp.value=v;
+}
+function crea(html){const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstChild}
+function vai(lista,i,d){const r=lista[i+d];if(r){r.inp.focus();r.inp.setSelectionRange(r.inp.value.length,r.inp.value.length)}}
+function tasti(e,lista,i){
+  if(e.isComposing)return;
+  if(e.key==='Enter'||e.key==='ArrowDown'){e.preventDefault();vai(lista,i,1)}
+  else if(e.key==='ArrowUp'){e.preventDefault();vai(lista,i,-1)}
+}
+function incolla(e,pref,i){ // una colonna copiata da Excel va su più righe
+  const r=e.clipboardData.getData('text').replace(/\r/g,'').replace(/\n+$/,'').split('\n');if(r.length<2)return;
+  e.preventDefault();r.forEach((x,j)=>{if(pref==='b'||i+j<RIGHE_A)cambia(pref+(i+j),solo(x).trim())});ultima.t=0;disegna();
+}
+function rigaB(i){
+  const el=crea(`<div class="b"><span class="n">${i+1}</span><input aria-label="Definizione B ${i+1}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters"><span class="l"></span><button class="sp" tabindex="-1" aria-label="Inserita, B ${i+1}">✓</button></div>`);
+  const [,inp,len,sp]=el.children,r={el,inp,len,sp};
+  inp.oninput=()=>{ultima={k:'b'+i,t:Date.now()};cambia('b'+i,solo(inp.value));if(!lettere(inp.value)&&g()['tb'+i])cambia('tb'+i,null);disegna()};
+  inp.onblur=()=>{if(i>=nB)el.hidden=true};inp.onkeydown=e=>tasti(e,righeB,i);inp.onpaste=e=>incolla(e,'b',i);
+  sp.onclick=()=>spunta('tb'+i);
+  $('listaB').append(el);righeB.push(r);
+}
+function rigaA(i){
+  const el=crea(`<div class="a"><span class="n">${i+1}</span><div class="par"><input aria-label="Definizione A ${i+1}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters"><small role="status"></small></div><div class="casella" aria-hidden="true">${'<span class="c"></span>'.repeat(COL_A)}</div><button class="sp" tabindex="-1" aria-label="Inserita, A ${i+1}">✓</button></div>`);
+  const inp=el.querySelector('input'),r={el,inp,msg:el.querySelector('small'),celle:[...el.querySelectorAll('.c')],sp:el.lastChild,i};
+  inp.oninput=()=>{const p=inp.selectionStart,prima=inp.value.slice(0,p);const f=s=>solo(s).replace(/[^A-Z0-9 ]/g,'');
+    const v=f(inp.value);if(v!==inp.value){const q=f(prima).length;inp.value=v;inp.setSelectionRange(q,q)}
+    ultima={k:'a'+i,t:Date.now()};cambia('a'+i,v.trim()?v:'');if(!v.trim()&&g()['ta'+i])cambia('ta'+i,null);disegna()};
+  inp.onkeydown=e=>tasti(e,righeA,i);inp.onpaste=e=>incolla(e,'a',i);
+  inp.onfocus=inp.onblur=()=>disegnaA(r);
+  el.querySelector('.casella').onclick=()=>inp.focus();
+  r.sp.onclick=()=>spunta('ta'+i);
+  $('listaA').append(el);righeA.push(r);
+}
+function spunta(k){cambia(k,g()[k]?null:1);disegna()}
+function disegnaA(r){ // la griglia ha sempre 9 caselle: l'avviso sta accanto alla parola
+  const v=r.inp.value,l=v.trimEnd().length,fatta=!!g()['ta'+r.i],diff=l-COL_A;
+  r.celle.forEach((c,j)=>c.textContent=(v[j]||'').trim());
+  const male=diff>0||(l>0&&diff<0&&document.activeElement!==r.inp);
+  const msg=!male?'':diff>0?`${diff} di troppo`:diff===-1?'ne manca 1':`ne mancano ${-diff}`;
+  if(r.msg.textContent!==msg)r.msg.textContent=msg;
+  r.el.className='a'+(male?' male':'')+(fatta?' fatta':'');
+  r.sp.setAttribute('aria-pressed',fatta);r.sp.disabled=!l;
+}
+function cellaN(l){
+  const el=crea(`<div class="t"><b>${l}</b><input type="number" min="0" inputmode="numeric" aria-label="Tessere da ${l}"><div><button tabindex="-1" aria-label="Togli una tessera da ${l}">−</button><button tabindex="-1" aria-label="Aggiungi una tessera da ${l}">+</button></div></div>`);
+  const inp=el.querySelector('input'),[meno,piu]=el.querySelectorAll('button');
+  const imposta=v=>{cambia('n'+l,Math.min(99,Math.max(0,parseInt(v)||0))||null);disegna()};
+  inp.oninput=()=>{ultima={k:'n'+l,t:Date.now()};imposta(inp.value)};inp.onfocus=()=>inp.select();
+  meno.onclick=()=>imposta((g()['n'+l]||0)-1);piu.onclick=()=>imposta((g()['n'+l]||0)+1);
+  inp.onblur=()=>{if(l>MAX_L&&!g()['n'+l])disegna()};
+  const dopo=Object.keys(celleN).map(Number).find(x=>x>l);
+  $('tessere').insertBefore(el,dopo?celleN[dopo].closest('.t'):null);celleN[l]=inp;
+}
+for(let l=MIN_L;l<=MAX_L;l++)cellaN(l);
+$('altra').onsubmit=e=>{
+  e.preventDefault();const c=$('lung'),l=Math.round(+c.value);
+  if(!(l>=MIN_L&&l<=RIGHE_A*COL_A)){c.focus();c.select();return}
+  cambia('n'+l,Math.min(99,(g()['n'+l]||0)+1));c.value='';disegna();
+};
+for(let i=0;i<RIGHE_A;i++)rigaA(i);
+
+function disegna(){
+  const q=g();let tot=0;const cont={},gruppi={};
+  for(const k in q){const m=/^n(\d+)$/.exec(k);if(m&&q[k]&&+m[1]>MAX_L&&!celleN[m[1]])cellaN(+m[1])}
+  for(const l in celleN){
+    cont[l]=q['n'+l]||0;tot+=cont[l];mettiValore(celleN[l],cont[l]?String(cont[l]):'','n'+l);
+    if(l>MAX_L&&!cont[l]&&document.activeElement!==celleN[l]){const t=celleN[l].closest('.t');delete celleN[l];delete cont[l];t.remove()}
+  }
+  let ult=-1;for(const k in q){const m=/^b(\d+)$/.exec(k);if(m)ult=Math.max(ult,+m[1])}
+  nB=tot?Math.max(tot,ult+1):Math.max(RIGHE_B,ult+2); // mai righe vuote oltre il numero di tessere
+  while(righeB.length<nB)rigaB(righeB.length);
+  let scritte=0,messe=0;
+  righeB.forEach((r,i)=>{
+    r.el.hidden=i>=nB&&document.activeElement!==r.inp;
+    const w=q['b'+i]||'',n=lettere(w).length,fatta=!!q['tb'+i]&&n>0;mettiValore(r.inp,w,'b'+i);
+    let troppa=false;
+    if(n){scritte++;if(fatta)messe++;const gr=gruppi[n]||=[];troppa=tot>0&&gr.length>=(cont[n]||0);gr.push({i,w,fatta,troppa})}
+    r.len.textContent=n||'';r.el.className='b'+(troppa?' troppa':fatta?' fatta':'');
+    r.sp.setAttribute('aria-pressed',fatta);r.sp.disabled=!n;
+  });
+  let nA=0,mA=0;
+  righeA.forEach((r,i)=>{mettiValore(r.inp,q['a'+i]||'','a'+i);disegnaA(r);if(r.inp.value.trim())nA++;if(q['ta'+i])mA++});
+  $('contaB').textContent=`${scritte}${tot?' di '+tot:''} scritte, ${messe} inserite`;
+  $('contaA').textContent=`${nA} di ${RIGHE_A} scritte, ${mA} inserite`;
+  let cas=0;for(const l in cont)cas+=l*cont[l];const tutte=RIGHE_A*COL_A;
+  $('contaN').textContent=tot?`${tot} tessere, ${cas} caselle su ${tutte}${cas===tutte?' ✓':''}`:'';$('contaN').style.color=cas>tutte?'var(--no)':cas===tutte?'var(--ok)':'';
+  // gruppi per lunghezza
+  const fuoco=document.activeElement?.dataset?.p,box=$('gruppi');box.textContent='';
+  const lung=[...new Set([...Object.keys(cont).filter(l=>cont[l]),...Object.keys(gruppi)].map(Number))].sort((a,b)=>a-b);
+  if(!lung.length)box.append(crea('<p class="nota">Le parole compariranno qui man mano che le scrivi a sinistra.</p>'));
+  for(const l of lung){
+    const ps=gruppi[l]||[],n=cont[l]||0,man=n-ps.length;
+    const det=!tot?(ps.length===1?'1 parola':ps.length+' parole'):man>0?(man===1?'ne manca 1':'ne mancano '+man):man<0?(man===-1?'1 di troppo':-man+' di troppo'):ps.every(p=>p.fatta)?'finite':'complete';
+    const el=crea(`<div class="g"><div><b>${l} ${l===1?'lettera':'lettere'}</b><small>${det}</small></div><div class="parole"></div></div>`),pp=el.lastChild;
+    for(const p of ps){const b=crea('<button></button>');b.className='p'+(p.troppa?' troppa':p.fatta?' fatta':'');b.textContent=p.w.trim();b.dataset.p=p.i;b.setAttribute('aria-pressed',p.fatta);b.onclick=()=>spunta('tb'+p.i);pp.append(b);}
+    for(let j=0;j<man;j++)pp.append(crea(`<span class="vuota" aria-hidden="true">${'·'.repeat(l)}</span>`));
+    box.append(el);
+  }
+  if(fuoco!==undefined)box.querySelector(`[data-p="${fuoco}"]`)?.focus();
+  // barra in alto
+  mettiValore($('titolo'),q.nome||'','nome');
+  const sel=$('elenco');sel.textContent='';
+  Object.entries(dati.giochi).sort((a,b)=>(b[1].creato||0)-(a[1].creato||0)).forEach(([id,x])=>{
+    const o=new Option(x.nome||'Senza nome, '+new Date(x.creato||0).toLocaleDateString('it-IT'),id);o.selected=id===dati.corrente;sel.add(o)});
+  sel.hidden=sel.options.length<2;
+}
+$('titolo').oninput=e=>{ultima={k:'nome',t:Date.now()};cambia('nome',e.target.value);disegna()};
+$('elenco').onchange=e=>{scrivi('corrente',e.target.value);ultima.t=0;disegna()};
+$('nuovo').onclick=()=>{nuovoGioco();ultima.t=0;disegna();$('titolo').focus()};
+$('elimina').onclick=()=>{
+  if(!dati.corrente||!confirm(`Eliminare "${g().nome||'questo mosaico'}"? Non si può recuperare.`))return;
+  scrivi('giochi/'+dati.corrente,null);
+  const r=Object.entries(dati.giochi).sort((a,b)=>(b[1].creato||0)-(a[1].creato||0))[0];
+  if(r)scrivi('corrente',r[0]);else nuovoGioco();
+  ultima.t=0;disegna();
+};
+
+/* ---------- Finestra della diretta ---------- */
+function apri(){
+  const file=location.protocol==='file:';
+  $('dlgFile').hidden=!file;$('dlgSetup').hidden=file||!!stanza;$('dlgLink').hidden=file||!stanza;
+  $('dlgAttiva').hidden=file||!!stanza;$('dlgCopia').hidden=$('dlgStop').hidden=file||!stanza;
+  $('errore').textContent='';$('dbUrl').value=mem.get('mosaico-db')||'';
+  if(stanza)$('link').value=linkStanza();
+  if(!$('dlg').open)$('dlg').showModal();
+}
+$('condividi').onclick=apri;$('dlgChiudi').onclick=()=>$('dlg').close();
+$('dlgCopia').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);$('dlgCopia').textContent='Copiato';setTimeout(()=>$('dlgCopia').textContent='Copia link',1500)}catch{$('link').select()}};
+$('dlgAttiva').onclick=async()=>{
+  const db=pulisciDb($('dbUrl').value),err=t=>$('errore').textContent=t;
+  if(!db)return err('Non sembra un indirizzo Firebase. Deve finire con firebasedatabase.app oppure firebaseio.com.');
+  err('');const nuova={codice:caso(20),db};
+  try{const r=await fetch(`https://${db}/stanze/${nuova.codice}.json`);
+    if(r.status===401||r.status===403)return err('Il database rifiuta l\'accesso. Controlla di aver pubblicato le regole del README.');
+    if(!r.ok)return err(`Il database risponde con un errore (${r.status}). Controlla l'indirizzo.`);
+  }catch{return err('Non riesco a raggiungere il database. Controlla l\'indirizzo e la connessione.')}
+  mem.set('mosaico-db',db);assicura();salvaOra();
+  stanza=nuova;attesa={corrente:dati.corrente};
+  for(const id in dati.giochi)for(const k in dati.giochi[id])attesa[`giochi/${id}/${k}`]=dati.giochi[id][k];
+  salvaOra();mem.set('mosaico-stanza',stanza);history.replaceState(null,'',linkStanza());
+  await spedisci();collega();apri();
+};
+$('dlgStop').onclick=()=>{
+  scollega();stanza=null;attesa={};salvaOra();mem.set('mosaico-stanza',null);
+  history.replaceState(null,'',location.href.split('#')[0]);stato('');$('dlg').close();
+};
+
+function avvia(){
+  salvaOraSe();stanza=leggiLink()||mem.get('mosaico-stanza');carica();
+  if(stanza){mem.set('mosaico-stanza',stanza);if(location.protocol!=='file:')history.replaceState(null,'',linkStanza())}
+  if(!stanza&&!dati.corrente)nuovoGioco();
+  disegna();collega();
+}
+function salvaOraSe(){if(dati)salvaOra()}
+addEventListener('hashchange',avvia);
+avvia();
+</script>
+</body>
+</html>
