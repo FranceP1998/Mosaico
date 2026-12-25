@@ -80,7 +80,6 @@ dialog input{width:100%;padding:8px 10px;border:1px solid var(--soft);border-rad
   <button id="elimina">Elimina</button>
   <div class="spazio"></div>
   <div id="stato" role="status" hidden><i></i><span></span></div>
-  <button id="condividi" class="pieno">Condividi</button>
 </header>
 <main>
   <section id="colB">
@@ -104,24 +103,6 @@ dialog input{width:100%;padding:8px 10px;border:1px solid var(--soft);border-rad
   </section>
 </main>
 
-<dialog id="dlg">
-  <div id="dlgFile"><h2>Prima serve il sito online</h2>
-    <p>Questa pagina è aperta dal tuo computer, quindi un link non funzionerebbe da un altro. Pubblicala su GitHub Pages e attiva la diretta da lì.</p></div>
-  <div id="dlgSetup"><h2>Attiva la diretta</h2>
-    <p>Incolla l'indirizzo del tuo database Firebase. I passaggi sono nel file README.</p>
-    <label>Indirizzo del database<input id="dbUrl" placeholder="https://….europe-west1.firebasedatabase.app" autocomplete="off"></label>
-    <p id="errore" role="alert"></p></div>
-  <div id="dlgLink"><h2>Diretta attiva</h2>
-    <p>Chi apre questo link vede tutto mentre scrivi, e può scrivere anche lui. Il link resta sempre lo stesso, anche per i prossimi mosaici.</p>
-    <label>Link da mandare<input id="link" readonly></label></div>
-  <div class="azioni">
-    <button id="dlgStop">Torna solo su questo computer</button>
-    <button id="dlgChiudi">Chiudi</button>
-    <button id="dlgAttiva" class="pieno">Attiva</button>
-    <button id="dlgCopia" class="pieno">Copia link</button>
-  </div>
-</dialog>
-
 <script>
 'use strict';
 const RIGHE_A=12, COL_A=9, MIN_L=2, MAX_L=15, RIGHE_B=24;
@@ -135,12 +116,13 @@ const caso=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'abcdefghijk
 /* ---------- Dati ----------
    dati = {corrente, giochi:{id:{nome, creato, b0.., tb0.., a0.., ta0.., n1..}}}
    attesa = modifiche non ancora arrivate al database {percorso: valore} */
+const STANZA={codice:'q5wr7zfauhpeqqcbfi6n',db:'mosaico-c499a-default-rtdb.europe-west1.firebasedatabase.app'};
 let stanza=null, dati, attesa={};
 const chiave=()=>'mosaico:'+(stanza?stanza.codice:'locale');
 function carica(){const s=mem.get(chiave())||{};dati=s.dati||{giochi:{}};dati.giochi||={};attesa=s.attesa||{}}
 let tSalva;function salva(){clearTimeout(tSalva);tSalva=setTimeout(salvaOra,150)}
 function salvaOra(){clearTimeout(tSalva);mem.set(chiave(),{dati,attesa})}
-addEventListener('pagehide',salvaOra);
+addEventListener('pagehide',()=>{if(dati)salvaOra()});
 function metti(radice,percorso,v){
   const p=percorso.split('/').filter(Boolean);let o=radice;const ult=p.pop();
   for(const k of p){if(typeof o[k]!=='object'||!o[k])o[k]={};o=o[k]}
@@ -197,10 +179,6 @@ function collega(){
 }
 function scollega(){clearTimeout(tFl);if(flusso){flusso.close();flusso=null}}
 addEventListener('online',()=>stanza&&collega());
-const linkStanza=()=>location.href.split('#')[0]+`#s=${stanza.codice}&db=${stanza.db}`;
-function leggiLink(){const h=new URLSearchParams(location.hash.slice(1)),c=h.get('s'),d=pulisciDb(h.get('db')||'');
-  return c&&/^[a-z0-9]{16,40}$/.test(c)&&d?{codice:c,db:d}:null}
-
 /* ---------- Schermata ---------- */
 const righeB=[],righeA=[],celleN={};let nB=0;let ultima={k:'',t:0};
 function mettiValore(inp,v,k){ // non disturba chi sta scrivendo
@@ -323,44 +301,11 @@ $('elimina').onclick=()=>{
   ultima.t=0;disegna();
 };
 
-/* ---------- Finestra della diretta ---------- */
-function apri(){
-  const file=location.protocol==='file:';
-  $('dlgFile').hidden=!file;$('dlgSetup').hidden=file||!!stanza;$('dlgLink').hidden=file||!stanza;
-  $('dlgAttiva').hidden=file||!!stanza;$('dlgCopia').hidden=$('dlgStop').hidden=file||!stanza;
-  $('errore').textContent='';$('dbUrl').value=mem.get('mosaico-db')||'';
-  if(stanza)$('link').value=linkStanza();
-  if(!$('dlg').open)$('dlg').showModal();
-}
-$('condividi').onclick=apri;$('dlgChiudi').onclick=()=>$('dlg').close();
-$('dlgCopia').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);$('dlgCopia').textContent='Copiato';setTimeout(()=>$('dlgCopia').textContent='Copia link',1500)}catch{$('link').select()}};
-$('dlgAttiva').onclick=async()=>{
-  const db=pulisciDb($('dbUrl').value),err=t=>$('errore').textContent=t;
-  if(!db)return err('Non sembra un indirizzo Firebase. Deve finire con firebasedatabase.app oppure firebaseio.com.');
-  err('');const nuova={codice:caso(20),db};
-  try{const r=await fetch(`https://${db}/stanze/${nuova.codice}.json`);
-    if(r.status===401||r.status===403)return err('Il database rifiuta l\'accesso. Controlla di aver pubblicato le regole del README.');
-    if(!r.ok)return err(`Il database risponde con un errore (${r.status}). Controlla l'indirizzo.`);
-  }catch{return err('Non riesco a raggiungere il database. Controlla l\'indirizzo e la connessione.')}
-  mem.set('mosaico-db',db);assicura();salvaOra();
-  stanza=nuova;attesa={corrente:dati.corrente};
-  for(const id in dati.giochi)for(const k in dati.giochi[id])attesa[`giochi/${id}/${k}`]=dati.giochi[id][k];
-  salvaOra();mem.set('mosaico-stanza',stanza);history.replaceState(null,'',linkStanza());
-  await spedisci();collega();apri();
-};
-$('dlgStop').onclick=()=>{
-  scollega();stanza=null;attesa={};salvaOra();mem.set('mosaico-stanza',null);
-  history.replaceState(null,'',location.href.split('#')[0]);stato('');$('dlg').close();
-};
-
-function avvia(){
-  salvaOraSe();stanza=leggiLink()||mem.get('mosaico-stanza');carica();
-  if(stanza){mem.set('mosaico-stanza',stanza);if(location.protocol!=='file:')history.replaceState(null,'',linkStanza())}
-  if(!stanza&&!dati.corrente)nuovoGioco();
+function avvia(){ // sempre in diretta sulla stessa stanza
+  stanza=STANZA;carica();
+  if(location.hash)history.replaceState(null,'',location.href.split('#')[0]);
   disegna();collega();
 }
-function salvaOraSe(){if(dati)salvaOra()}
-addEventListener('hashchange',avvia);
 avvia();
 </script>
 </body>
